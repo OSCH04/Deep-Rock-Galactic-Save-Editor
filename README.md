@@ -18,7 +18,17 @@ This is a fork of [WayneYellow/Deep-Rock-Galactic-Save-Editor](https://github.co
 - Automatic backup of the opened save file
 
 ## Quick setup
-### Running the source code (recommended)
+### 1. Release executable (recommended)
+No Python needed.
+- Download the newest .zip file from the [releases](https://github.com/OSCH04/Deep-Rock-Galactic-Save-Editor/releases)
+- Extract the .zip file
+- Run `Deep-Rock-Galactic-Save-Editor-<version>.exe`
+- Windows SmartScreen or your virus scanner may warn about the unsigned exe; the exe is built
+  automatically from this repository by GitHub Actions (see [Building the exe](#building-the-exe)).
+- To add [custom overclocks](#custom-overclocks), put `custom_guids.json` next to the exe.
+- for usage guide, see [Usage](#usage)
+
+### 2. Running the source code
 You need Python 3.9 or newer and git.
 - clone the repository
 ```bash
@@ -32,18 +42,13 @@ cd Deep-Rock-Galactic-Save-Editor
 ```bash
 pip install -r requirements.txt
 ```
-- switch to the source directory (the editor has to be started from there)
-```bash
-cd src
-```
 - run main.py
 ```bash
-python main.py
+python src/main.py
 ```
 - you should be able to use it now, for usage guide, see [Usage](#usage)
 
-### Release executable
-The executable on the [original releases page](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/releases) (Deep-Rock-Galactic-Save-Editor-1.0.2.exe) is an older version for Season 4 and does **not** contain the changes of this fork. Use the source code until a new executable is built.
+The executable on the [original releases page](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/releases) (Deep-Rock-Galactic-Save-Editor-1.0.2.exe) is an older version for Season 4 and does **not** contain the changes of this fork.
 
 ## Usage
 ### 1. Select save file
@@ -104,6 +109,25 @@ Uncheck it and save to no longer mark the save as main save; only that single va
 If the save does not contain such a property, the editor shows "No "main save" flag found" and does
 not change anything.
 
+## Building the exe
+The workflow `.github/workflows/build-windows.yml` builds a one-file exe with PyInstaller on Windows,
+starts it once with `--self-test` (checks that all overclocks and icons are bundled) and uploads a zip
+(exe, `custom_guids.example.json`, README, LICENSE):
+- every push to `main` or a `claude/...` branch: the zip is attached to the workflow run
+  (Actions tab → run → Artifacts)
+- pushing a tag like `v1.1.0`: additionally a GitHub release with the zip is created
+
+To build locally on Windows:
+```bash
+pip install -r requirements.txt pyinstaller
+```
+```bash
+cd src
+```
+```bash
+pyinstaller --noconfirm --clean --onefile --windowed --name Deep-Rock-Galactic-Save-Editor --icon app.ico --add-data "guids.json;." main.py
+```
+
 ## For developers
 - Icons are compiled into Qt resource modules. `src/rc_icons.py` contains the original icons,
   `src/rc_icons_extra.py` the overclock icons added later (`res/overclock_icons_extra.qrc`).
@@ -124,6 +148,7 @@ pyside6-rcc -g python overclock_icons_extra.qrc -o ../src/rc_icons_extra.py
 - 34 additional overclocks (182 in total) with icons, corrected forge costs
 - Custom overclocks via `custom_guids.json`
 - "Main save" flag checkbox
+- Windows exe built automatically by GitHub Actions
 
 ## Known issues
 - Season 7 detection, the main save flag and the new overclocks were tested with generated test
