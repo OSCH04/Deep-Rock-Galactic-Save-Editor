@@ -1,11 +1,13 @@
 import sys
 import struct
 import json
-from typing import Any
+from typing import Any, Optional
 from copy import deepcopy
 from definitions import (GUID_RE, MAX_BADGES, PROMO_RANKS, RANK_TITLES, RESOURCE_GUIDS,
-                                     SEASON_GUID, XP_PER_SEASON_LEVEL,
-                                     XP_TABLE)
+                                     SEASON_GUIDS, LATEST_SEASON, SEASON_XP_HEADER,
+                                     SEASON_TOKENS_NAME, SEASON_XP_OFFSET,
+                                     SEASON_SCRIP_OFFSET, SEASON_TOKENS_NAME_OFFSET,
+                                     XP_PER_SEASON_LEVEL, XP_TABLE)
 if sys.platform == "win32":
     import winreg # type: ignore
 
@@ -18,10 +20,74 @@ class QSSLoader:
         with open(qss_file_name, 'r',  encoding='UTF-8') as file:
             return file.read()
         
+def find_season_entries(save_bytes: bytes) -> list[tuple[str, int]]:
+    """Return (GUID hex, position of GUID) for every season entry in the save, in file order.
+
+    A season entry is a 16 byte GUID directly followed by the IntProperty "XP"
+    and then the IntProperty "Tokens" (scrip).
+    """
+    entries: list[tuple[str, int]] = []
+    guid_length = 16
+    pos = save_bytes.find(SEASON_XP_HEADER)
+    while pos != -1:
+        guid_pos = pos - guid_length
+        tokens_pos = guid_pos + SEASON_TOKENS_NAME_OFFSET
+        if (
+            guid_pos >= 0
+            and save_bytes[tokens_pos : tokens_pos + len(SEASON_TOKENS_NAME)] == SEASON_TOKENS_NAME
+        ):
+            entries.append((save_bytes[guid_pos:pos].hex().upper(), guid_pos))
+        pos = save_bytes.find(SEASON_XP_HEADER, pos + 1)
+    return entries
+
+
+def detect_season(save_bytes: bytes) -> Optional[tuple[int, str]]:
+    """Find the newest season stored in the save file.
+
+    Returns (season number, season GUID hex) or None if no season data exists.
+    Season GUIDs that are not listed in SEASON_GUIDS belong to seasons newer than
+    the newest known one (e.g. Season 7) and are numbered in file order.
+    """
+    known: dict[str, int] = {guid: num for num, guid in SEASON_GUIDS.items()}
+    entries = find_season_entries(save_bytes)
+
+    if not entries:
+        # fall back to searching the known GUIDs directly (newest first)
+        for num in sorted(SEASON_GUIDS, reverse=True):
+            if save_bytes.find(bytes.fromhex(SEASON_GUIDS[num])) != -1:
+                return num, SEASON_GUIDS[num]
+        return None
+
+    seasons: list[tuple[int, str]] = []
+    next_unknown = max(SEASON_GUIDS) + 1
+    for guid, _ in entries:
+        if guid in known:
+            seasons.append((known[guid], guid))
+        elif guid not in [g for _, g in seasons]:
+            seasons.append((next_unknown, guid))
+            next_unknown += 1
+    return max(seasons)
+
+
+def find_season_pos(save_bytes: bytes, season_guid: str) -> int:
+    """Position of the season entry with the given GUID, or -1."""
+    guid = bytes.fromhex(season_guid)
+    pos = save_bytes.find(guid + SEASON_XP_HEADER)
+    if pos == -1:
+        # fall back to the plain GUID (previous behaviour of the editor)
+        pos = save_bytes.find(guid)
+    return pos
+
+
 class SaveDataHandler:
     def __init__(self, save_file:bytes):
         self.state = dict()
         self.save_file = save_file
+        detected = detect_season(save_file)
+        if detected is None:
+            self.season_number, self.season_guid = LATEST_SEASON, None
+        else:
+            self.season_number, self.season_guid = detected
         with open("guids.json", "r") as g:
             self.guid_dict = json.loads(g.read())
 
@@ -104,22 +170,27 @@ class SaveDataHandler:
         # pp(xp_dict)
         return xp_dict
     
-    def get_season_data(self, save_bytes) -> dict[str, int]:
-        # scrip_marker = bytes.fromhex("546F6B656E73")
-        season_xp_marker: bytes = bytes.fromhex(SEASON_GUID)
-        season_xp_offset = 48
-        scrip_offset = 88
+    def get_season_data(self, save_bytes) -> dict[str, Any]:
+        result: dict[str, Any] = {
+            "xp": 0,
+            "scrip": 0,
+            "number": self.season_number,
+            "guid": self.season_guid,
+            "found": False,
+        }
+        if self.season_guid is None:
+            return result
 
-        season_xp_pos = save_bytes.find(season_xp_marker) + season_xp_offset
-        scrip_pos = save_bytes.find(season_xp_marker) + scrip_offset
+        guid_pos = find_season_pos(save_bytes, self.season_guid)
+        if guid_pos == -1:
+            return result
 
-        if season_xp_pos == season_xp_offset - 1 and scrip_pos == scrip_offset - 1:
-            return {"xp": 0, "scrip": 0}
-
-        season_xp = struct.unpack("i", save_bytes[season_xp_pos : season_xp_pos + 4])[0]
-        scrip = struct.unpack("i", save_bytes[scrip_pos : scrip_pos + 4])[0]
-
-        return {"xp": season_xp, "scrip": scrip}
+        season_xp_pos = guid_pos + SEASON_XP_OFFSET
+        scrip_pos = guid_pos + SEASON_SCRIP_OFFSET
+        result["xp"] = struct.unpack("i", save_bytes[season_xp_pos : season_xp_pos + 4])[0]
+        result["scrip"] = struct.unpack("i", save_bytes[scrip_pos : scrip_pos + 4])[0]
+        result["found"] = True
+        return result
     
     def get_credits(self, save_bytes:bytes):
         marker = b"Credits"
@@ -473,13 +544,15 @@ class SaveDataHandler:
                 save_data[:schematic_save_pos] + schematic_save_size + save_data[schematic_save_end_pos:]
             )
 
-        # write season data
-        season_xp_marker: bytes = bytes.fromhex(SEASON_GUID)
-        season_xp_offset = 48
-        season_xp_pos: int = save_data.find(season_xp_marker) + season_xp_offset
-        # scrip_marker = b"Tokens"
-        scrip_offset = 88
-        scrip_pos: int = save_data.find(season_xp_marker) + scrip_offset
+        # write season data (only if the season entry exists in the save file,
+        # otherwise the values would be written to a wrong position)
+        season_guid_pos: int = (
+            -1 if self.season_guid is None else find_season_pos(save_data, self.season_guid)
+        )
+        if season_guid_pos == -1:
+            return save_data
+        season_xp_pos: int = season_guid_pos + SEASON_XP_OFFSET
+        scrip_pos: int = season_guid_pos + SEASON_SCRIP_OFFSET
 
         save_data = (
             save_data[:season_xp_pos]

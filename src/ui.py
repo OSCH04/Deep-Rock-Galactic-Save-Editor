@@ -7,7 +7,7 @@ from window import Ui_DeepRockGalacticSaveEditor
 from PyQt6.QtWidgets import QFileDialog
 import modules
 from definitions import (GUID_RE, MAX_BADGES, PROMO_RANKS, RANK_TITLES, RESOURCE_GUIDS,
-                                     SEASON_GUID, XP_PER_SEASON_LEVEL,
+                                     LATEST_SEASON, XP_PER_SEASON_LEVEL,
                                      XP_TABLE)
 from typing import Any
 
@@ -108,6 +108,18 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
         self.save_button.setEnabled(False)
 
         self.seasonLvlBox.setMaximum(999)
+
+        # shows which season was detected in the loaded save file
+        self.seasonInfoLabel = QLabel(parent=self.scrollAreaWidgetContents_2)
+        self.seasonInfoLabel.setGeometry(QtCore.QRect(50, 150, 902, 60))
+        season_font = QtGui.QFont()
+        season_font.setFamily("Segoe UI Black")
+        season_font.setPointSize(12)
+        season_font.setBold(True)
+        self.seasonInfoLabel.setFont(season_font)
+        self.seasonInfoLabel.setStyleSheet("color: rgb(255, 255, 255);\nborder: 0px")
+        self.seasonInfoLabel.setWordWrap(True)
+        self.seasonInfoLabel.setText(f"SEASON {LATEST_SEASON}")
         
         self.scrollArea.setStyleSheet(stylesheet)
         self.scrollArea_3.setStyleSheet(stylesheet)
@@ -334,6 +346,16 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
         self.seasonXPBox.setValue(season_total_xp % XP_PER_SEASON_LEVEL)
         self.seasonLvlBox.setValue(season_total_xp // XP_PER_SEASON_LEVEL)
         self.scripBox.setValue(data["season"]["scrip"])
+        if data["season"]["found"]:
+            self.seasonInfoLabel.setText(f"SEASON {data['season']['number']}")
+        else:
+            self.seasonInfoLabel.setText(
+                f"NO SEASON {LATEST_SEASON} DATA FOUND - start the game once in the current season, "
+                "then reopen the save file. Season values will not be saved."
+            )
+        self.seasonXPBox.setEnabled(data["season"]["found"])
+        self.seasonLvlBox.setEnabled(data["season"]["found"])
+        self.scripBox.setEnabled(data["season"]["found"])
         #resources
         for key, value in self.resources_box.items():
             value.setValue(data["resources"][key])

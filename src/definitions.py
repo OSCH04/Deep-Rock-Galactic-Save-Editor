@@ -163,6 +163,26 @@ SEASON_GUIDS: dict[int, str] = {
     2: "B860B55F1D1BB54D8EE2E41FDA9F5838",
     3: "D8810F6C76D374419AE6A18EF5B3BA26",
     4: "0A3AE2198CA5B649B56E4E11D6762AC6",
+    5: "82F3091744BBDE4DB1A0C6766C0716EF",
+    6: "E1BF9763D4582E4FB4F6DE7F40554632",
+    # 7: the Season 7 GUID is not publicly documented yet. The editor detects it
+    # from the save file instead (see modules.detect_season). Once the GUID is
+    # known it can be added here.
 }
 
-SEASON_GUID: str = SEASON_GUIDS[4]
+# newest season the editor knows about
+LATEST_SEASON: int = 7
+
+# Each season entry in the save file is stored as
+#   <16 byte season GUID> <IntProperty "XP"> <IntProperty "Tokens"> ...
+# These are the serialized property headers (name, type, size, guid flag).
+SEASON_XP_HEADER: bytes = (
+    b"\x03\x00\x00\x00XP\x00"
+    + b"\x0c\x00\x00\x00IntProperty\x00"
+    + b"\x04\x00\x00\x00\x00\x00\x00\x00\x00"
+)
+SEASON_TOKENS_NAME: bytes = b"\x07\x00\x00\x00Tokens\x00"
+# offsets relative to the start of the season GUID
+SEASON_XP_OFFSET: int = 48
+SEASON_SCRIP_OFFSET: int = 88
+SEASON_TOKENS_NAME_OFFSET: int = SEASON_XP_OFFSET + 4
