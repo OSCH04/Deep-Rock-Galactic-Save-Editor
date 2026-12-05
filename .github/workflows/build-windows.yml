@@ -23,14 +23,36 @@ jobs:
           python-version: "3.11"
 
       # PyInstaller's prebuilt bootloader is flagged by some virus scanners;
-      # compiling it ourselves avoids most of these false positives.
+      # compiling it ourselves (with MSVC on the runner) avoids most of these false positives.
       - name: Install dependencies (PyInstaller with self-compiled bootloader)
-        env:
-          PYINSTALLER_COMPILE_BOOTLOADER: "1"
+        shell: bash
         run: |
           python -m pip install --upgrade pip wheel
           pip install -r requirements.txt
-          pip install --no-binary pyinstaller "pyinstaller>=6,<7"
+          pip download --no-deps --no-binary pyinstaller "pyinstaller>=6,<7" -d "$RUNNER_TEMP/pyi-sdist"
+          PYINSTALLER_COMPILE_BOOTLOADER=1 pip install -v "$RUNNER_TEMP"/pyi-sdist/pyinstaller-*.tar.gz
+
+      - name: Check that the bootloader was compiled
+        shell: python
+        run: |
+          import glob, hashlib, os, tarfile
+          import PyInstaller
+          sdist = glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "pyi-sdist", "pyinstaller-*.tar.gz"))[0]
+          installed_dir = os.path.join(os.path.dirname(PyInstaller.__file__), "bootloader", "Windows-64bit-intel")
+          same = []
+          with tarfile.open(sdist) as tar:
+              for exe in ("run.exe", "runw.exe"):
+                  member = next(m for m in tar.getmembers()
+                                if m.name.endswith("PyInstaller/bootloader/Windows-64bit-intel/" + exe))
+                  prebuilt = hashlib.sha256(tar.extractfile(member).read()).hexdigest()
+                  with open(os.path.join(installed_dir, exe), "rb") as f:
+                      installed = hashlib.sha256(f.read()).hexdigest()
+                  print(f"{exe}: prebuilt {prebuilt}\n{' ' * len(exe)}  installed {installed}")
+                  if prebuilt == installed:
+                      same.append(exe)
+          if same:
+              raise SystemExit(f"Bootloader was not compiled, still the prebuilt one: {same}")
+          print("OK: self-compiled bootloader is used")
 
       - name: Version
         id: version

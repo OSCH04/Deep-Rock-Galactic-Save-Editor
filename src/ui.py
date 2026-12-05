@@ -110,9 +110,34 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
 
         self.seasonLvlBox.setMaximum(999)
 
+        # button that unlocks every overclock at once (bottom left, next to "Reset")
+        self.unlock_all_button = QtWidgets.QPushButton("Unlock all OCs", parent=self.centralwidget)
+        self.unlock_all_button.setGeometry(QtCore.QRect(125, 560, 180, 28))
+        self.unlock_all_button.setFont(self.reset.font())
+        self.unlock_all_button.setStyleSheet('''
+            QPushButton{
+                background-color: rgb(255, 156, 0);
+                color: rgb(255, 255, 255);
+            }
+            QPushButton:hover{
+                background-color: rgb(255, 198, 106);
+            }
+            QPushButton:disabled{
+                background-color: rgb(75, 85, 99);
+                color: rgb(156, 163, 175);
+            }
+        ''')
+        self.unlock_all_button.setToolTip(
+            "Unlock every overclock that is not unlocked yet.\n"
+            "They are added to the Forge (ready to be forged), like the single lock buttons do.\n"
+            "Nothing is written until you click \"save\"; \"Reset\" undoes it."
+        )
+        self.unlock_all_button.setEnabled(False)
+        self.unlock_all_button.clicked.connect(self.unlock_all_overclocks)
+
         # checkboxes for the flags that mark the save as "main" save (bottom left)
         self.mainFlagWidget = QWidget(parent=self.centralwidget)
-        self.mainFlagWidget.setGeometry(QtCore.QRect(20, 545, 600, 50))
+        self.mainFlagWidget.setGeometry(QtCore.QRect(320, 545, 310, 50))
         self.mainFlagLayout = QHBoxLayout(self.mainFlagWidget)
         self.mainFlagLayout.setContentsMargins(0, 0, 0, 0)
         self.mainFlagLayout.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
@@ -360,6 +385,7 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
             self.stackedWidget.setCurrentIndex(1)
             self.Handler = modules.SaveDataHandler(save_file)
             self.save_button.setEnabled(True)
+            self.unlock_all_button.setEnabled(True)
             self.reset_data()
         except:
             pass
@@ -517,25 +543,56 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
                 ''')
     
     def uclock_button_was_clicked(self):
-        #chang icon
-        if self.Handler.state["overclocks"]["all"][self.sender().objectName()]["status"] == "Unacquired":
-            if self.sender().isChecked():
-                icon = QtGui.QIcon()
-                icon.addPixmap(QtGui.QPixmap(f":/icons/unlock.png"), QtGui.QIcon.Mode.Normal, QtGui.QIcon.State.Off)
-                self.sender().setIcon(icon)
-                temp = self.Handler.state["overclocks"]["unacquired"][self.sender().objectName()]
-                del self.Handler.state["overclocks"]["unacquired"][self.sender().objectName()]
-                self.Handler.state["overclocks"]["unforged"][self.sender().objectName()] = temp
-                self.Handler.state["overclocks"]["unforged"][self.sender().objectName()]["status"] = "Unforged"
-            else:
-                icon = QtGui.QIcon()
-                icon.addPixmap(QtGui.QPixmap(f":/icons/locked.png"), QtGui.QIcon.Mode.Normal, QtGui.QIcon.State.Off)
-                self.sender().setIcon(icon)
-                temp = self.Handler.state["overclocks"]["unforged"][self.sender().objectName()]
-                del self.Handler.state["overclocks"]["unforged"][self.sender().objectName()]
-                self.Handler.state["overclocks"]["unacquired"][self.sender().objectName()] = temp
-                self.Handler.state["overclocks"]["unacquired"][self.sender().objectName()]["status"] = "Unacquired"
-        
+        self.set_overclock_unlocked(self.sender(), self.sender().isChecked())
+
+    def set_overclock_unlocked(self, button: QtWidgets.QPushButton, unlocked: bool) -> bool:
+        """Move an overclock between "unacquired" and "unforged" (= unlocked, waiting in the Forge).
+
+        Forged overclocks are not touched. Returns True if something changed.
+        """
+        guid = button.objectName()
+        ocs = self.Handler.state["overclocks"]
+        if ocs["all"][guid]["status"] != "Unacquired":
+            return False
+        source, target, status, icon_file = (
+            ("unacquired", "unforged", "Unforged", "unlock.png") if unlocked
+            else ("unforged", "unacquired", "Unacquired", "locked.png")
+        )
+        button.setChecked(unlocked)
+        icon = QtGui.QIcon()
+        icon.addPixmap(QtGui.QPixmap(f":/icons/{icon_file}"), QtGui.QIcon.Mode.Normal, QtGui.QIcon.State.Off)
+        button.setIcon(icon)
+        if guid not in ocs[source]:
+            return False
+        ocs[target][guid] = ocs[source].pop(guid)
+        ocs[target][guid]["status"] = status
+        return True
+
+    def unlock_all_overclocks(self) -> None:
+        count = sum(self.set_overclock_unlocked(button, True) for button in self.oc_buttons)
+        if count:
+            text = (f"{count} overclock(s) unlocked. They are now waiting in the Forge.\n\n"
+                    "Click \"save\" to write them to the save file (\"Reset\" undoes it).")
+        else:
+            text = "All overclocks are already unlocked."
+        dlg = QMessageBox(self)
+        dlg.setWindowTitle("Unlock all overclocks")
+        dlg.setText(text)
+        dlg.setStyleSheet('''
+            QMessageBox{
+                color: white;
+            }
+            QMessageBox QLabel{
+                color: white;
+            }
+            QMessageBox QPushButton{
+                background-color: black;
+                color: white;
+            }
+        ''')
+        dlg.setStandardButtons(QMessageBox.StandardButton.Close)
+        dlg.setIcon(QMessageBox.Icon.Information)
+        dlg.exec()
 
     def save_file(self):
         changes: dict[str, Any] = self.get_values(self.Handler.state)

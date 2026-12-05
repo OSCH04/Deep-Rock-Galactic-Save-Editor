@@ -12,7 +12,7 @@ This is a fork of [WayneYellow/Deep-Rock-Galactic-Save-Editor](https://github.co
 - Edit resources, credits and perk points
 - Edit season progress (season level, XP and scrip). The current season is detected automatically from the save file, including Season 7
 - Edit dwarf level, XP and promotions
-- Unlock overclocks one by one: all 182 weapon overclocks up to Season 7, with icons
+- Unlock overclocks one by one or all at once ("Unlock all OCs"): all 182 weapon overclocks up to Season 7, with icons
 - Add your own overclocks, e.g. from future updates (see [Custom overclocks](#custom-overclocks))
 - Remove the "main save" mark from a save file (see [Main save flag](#main-save-flag))
 - Automatic backup of the opened save file
@@ -75,6 +75,9 @@ until then the season fields are disabled and season values are not written.
 ## Overclocks
 - Each overclock on the dwarf pages has a lock button. Unlocking an overclock adds it as an
   unforged schematic, it then has to be forged in the game.
+- The "Unlock all OCs" button at the bottom unlocks every overclock that is not unlocked yet
+  (all classes, including overclocks from `custom_guids.json`). Forged overclocks stay as they are.
+  Like the lock buttons it only changes the editor: click "save" to write it, "Reset" to undo it.
 - The list of overclocks (`src/guids.json`) was read from the Season 7 game files
   (`FSD-WindowsNoEditor.pak`): 182 weapon overclocks with GUID, weapon, name and forge cost.
 - Four overclocks exist in the game files but are not in any overclock bank (Dragonfire Shells,
@@ -162,6 +165,7 @@ pyside6-rcc -g python overclock_icons_extra.qrc -o ../src/rc_icons_extra.py
 - Season values are only written if the season entry exists (previously a missing entry corrupted the save)
 - 34 additional overclocks (182 in total) with icons, corrected forge costs
 - Custom overclocks via `custom_guids.json`
+- "Unlock all OCs" button
 - "Main save" flag checkbox
 - Windows exe built automatically by GitHub Actions
 
