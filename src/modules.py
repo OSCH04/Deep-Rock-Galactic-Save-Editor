@@ -1,3 +1,4 @@
+import os
 import sys
 import struct
 import json
@@ -20,6 +21,111 @@ class QSSLoader:
         with open(qss_file_name, 'r',  encoding='UTF-8') as file:
             return file.read()
         
+OC_CLASSES: tuple[str, ...] = ("Engineer", "Driller", "Gunner", "Scout")
+GUIDS_FILE: str = "guids.json"
+# user maintained list of additional overclocks (e.g. new season overclocks whose
+# GUIDs are not part of guids.json yet). Same format as guids.json.
+CUSTOM_GUIDS_FILE: str = "custom_guids.json"
+
+
+def load_overclock_guids(
+    guids_file: str = GUIDS_FILE, custom_file: str = CUSTOM_GUIDS_FILE
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Load the overclock database and merge the user's custom overclocks into it.
+
+    Returns (guid dict, list of warnings about skipped custom entries).
+    """
+    with open(guids_file, "r", encoding="utf-8") as g:
+        guids: dict[str, dict[str, Any]] = json.load(g)
+
+    warnings: list[str] = []
+    if not os.path.exists(custom_file):
+        return guids, warnings
+
+    try:
+        with open(custom_file, "r", encoding="utf-8") as c:
+            custom = json.load(c)
+    except (OSError, ValueError) as e:
+        return guids, [f"{custom_file} could not be read: {e}"]
+    if not isinstance(custom, dict):
+        return guids, [f"{custom_file} must contain a JSON object (GUID -> overclock)"]
+
+    for raw_guid, entry in custom.items():
+        guid = str(raw_guid).replace("-", "").strip().upper()
+        if len(guid) != 32 or any(ch not in "0123456789ABCDEF" for ch in guid):
+            warnings.append(f"{raw_guid}: not a valid 32 digit hex GUID")
+            continue
+        if not isinstance(entry, dict) or entry.get("class") not in OC_CLASSES or not entry.get("name"):
+            warnings.append(f"{raw_guid}: needs \"class\" ({', '.join(OC_CLASSES)}) and \"name\"")
+            continue
+        if guid in guids:
+            warnings.append(f"{raw_guid}: already in {guids_file}, skipped")
+            continue
+        guids[guid] = {
+            "class": entry["class"],
+            "weapon": entry.get("weapon", ""),
+            "name": entry["name"],
+            "cost": entry.get("cost", {}),
+            "custom": True,
+        }
+    return guids, warnings
+
+
+BOOL_PROPERTY_TYPE: bytes = b"\x0d\x00\x00\x00BoolProperty\x00"
+# BoolProperty: <name FString> <type FString> <int64 size = 0> <uint8 value> <uint8 has guid>
+BOOL_PROPERTY_SIZE: bytes = b"\x00" * 8
+
+
+def _fstring(name: str) -> bytes:
+    raw = name.encode("ascii") + b"\x00"
+    return struct.pack("i", len(raw)) + raw
+
+
+def find_bool_properties(save_bytes: bytes, name_contains: str = "") -> list[dict[str, Any]]:
+    """Find all BoolProperty values in the save whose name contains name_contains (case-insensitive).
+
+    Returns a list of {"name", "index", "value"} where index counts occurrences of
+    the same name, so the property can be found again after the file changed size.
+    """
+    found: list[dict[str, Any]] = []
+    seen: dict[str, int] = {}
+    marker = BOOL_PROPERTY_TYPE + BOOL_PROPERTY_SIZE
+    pos = save_bytes.find(marker)
+    while pos != -1:
+        name = None
+        # the name FString directly precedes the type: <int32 length><chars><\0>
+        for length in range(2, 129):
+            start = pos - length
+            if start < 4:
+                break
+            if struct.unpack("i", save_bytes[start - 4 : start])[0] != length:
+                continue
+            raw = save_bytes[start:pos]
+            if raw[-1:] == b"\x00" and all(32 < ch < 127 for ch in raw[:-1]):
+                name = raw[:-1].decode("ascii")
+                break
+        value_pos = pos + len(marker)
+        if name is not None and value_pos < len(save_bytes):
+            index = seen.get(name, 0)
+            seen[name] = index + 1
+            if name_contains.lower() in name.lower():
+                found.append({"name": name, "index": index, "value": save_bytes[value_pos] != 0})
+        pos = save_bytes.find(marker, pos + 1)
+    return found
+
+
+def set_bool_property(save_bytes: bytes, name: str, value: bool, index: int = 0) -> bytes:
+    """Set the index-th BoolProperty called name. Returns the save unchanged if it is not found."""
+    marker = _fstring(name) + BOOL_PROPERTY_TYPE + BOOL_PROPERTY_SIZE
+    pos = -1
+    for _ in range(index + 1):
+        pos = save_bytes.find(marker, pos + 1)
+        if pos == -1:
+            return save_bytes
+    value_pos = pos + len(marker)
+    return save_bytes[:value_pos] + (b"\x01" if value else b"\x00") + save_bytes[value_pos + 1 :]
+
+
 def find_season_entries(save_bytes: bytes) -> list[tuple[str, int]]:
     """Return (GUID hex, position of GUID) for every season entry in the save, in file order.
 
@@ -88,8 +194,7 @@ class SaveDataHandler:
             self.season_number, self.season_guid = LATEST_SEASON, None
         else:
             self.season_number, self.season_guid = detected
-        with open("guids.json", "r") as g:
-            self.guid_dict = json.loads(g.read())
+        self.guid_dict, _ = load_overclock_guids()
 
     def init_values(self):
         self.state["xp"] = self.get_xp(self.save_file)
@@ -112,6 +217,8 @@ class SaveDataHandler:
         self.state["resources"]["barley"] = resources["barley"]
         self.state["resources"]["malt"] = resources["malt"]
         self.state["season"] = self.get_season_data(self.save_file)
+        # flags that mark the save as the main save (BoolProperty with "Main" in its name)
+        self.state["main_flags"] = find_bool_properties(self.save_file, "main")
         forged, unacquired, unforged, oc_all = self.get_overclocks()
         self.state["overclocks"] = dict()
         self.state["overclocks"]["forged"] = forged
@@ -543,6 +650,10 @@ class SaveDataHandler:
             save_data = (
                 save_data[:schematic_save_pos] + schematic_save_size + save_data[schematic_save_end_pos:]
             )
+
+        # write "main save" flags
+        for flag in new_values.get("main_flags", []):
+            save_data = set_bool_property(save_data, flag["name"], flag["value"], flag["index"])
 
         # write season data (only if the season entry exists in the save file,
         # otherwise the values would be written to a wrong position)

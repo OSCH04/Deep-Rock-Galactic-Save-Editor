@@ -1,0 +1,16 @@
+{
+    "00000000000000000000000000000000": {
+        "class": "Driller",
+        "weapon": "Subata 120",
+        "name": "Example Overclock",
+        "cost": {
+            "credits": 0,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 0
+        }
+    }
+}
