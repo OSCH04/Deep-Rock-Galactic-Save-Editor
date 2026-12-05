@@ -21,11 +21,11 @@ This is a fork of [WayneYellow/Deep-Rock-Galactic-Save-Editor](https://github.co
 ### 1. Release executable (recommended)
 No Python needed.
 - Download the newest .zip file from the [releases](https://github.com/OSCH04/Deep-Rock-Galactic-Save-Editor/releases)
-- Extract the .zip file
-- Run `Deep-Rock-Galactic-Save-Editor-<version>.exe`
-- Windows SmartScreen or your virus scanner may warn about the unsigned exe; the exe is built
-  automatically from this repository by GitHub Actions (see [Building the exe](#building-the-exe)).
+- Extract the whole .zip file
+- Run `Deep-Rock-Galactic-Save-Editor.exe` in the extracted folder (keep the `_internal` folder next to it)
 - To add [custom overclocks](#custom-overclocks), put `custom_guids.json` next to the exe.
+- Windows SmartScreen or single virus scanners may warn about the exe because it is not code signed
+  (see [Virus scanner warnings](#virus-scanner-warnings)).
 - for usage guide, see [Usage](#usage)
 
 ### 2. Running the source code
@@ -109,10 +109,25 @@ Uncheck it and save to no longer mark the save as main save; only that single va
 If the save does not contain such a property, the editor shows "No "main save" flag found" and does
 not change anything.
 
+## Virus scanner warnings
+Programs built with PyInstaller are sometimes flagged by single virus scanners, mostly by machine
+learning heuristics (e.g. Microsoft `Program:Win32/Wacapew.C!ml`). These are false positives. To keep
+them low, the exe is built as a folder (not as a self-extracting single file), with a self-compiled
+PyInstaller bootloader and Windows version information.
+
+Every release file is built by GitHub Actions directly from this repository, and GitHub signs a
+build provenance attestation for it. With the [GitHub CLI](https://cli.github.com/) you can check
+that a downloaded file was built from this repository:
+```bash
+gh attestation verify Deep-Rock-Galactic-Save-Editor-1.7.1.zip --repo OSCH04/Deep-Rock-Galactic-Save-Editor
+```
+A false positive can be reported to the vendor, for Microsoft Defender at
+https://www.microsoft.com/en-us/wdsi/filesubmission.
+
 ## Building the exe
-The workflow `.github/workflows/build-windows.yml` builds a one-file exe with PyInstaller on Windows,
+The workflow `.github/workflows/build-windows.yml` builds the exe with PyInstaller on Windows,
 starts it once with `--self-test` (checks that all overclocks and icons are bundled) and uploads a zip
-(exe, `custom_guids.example.json`, README, LICENSE):
+(program folder with the exe, `custom_guids.example.json`, README, LICENSE):
 - every push to `main` or a `claude/...` branch: the zip is attached to the workflow run
   (Actions tab → run → Artifacts)
 - pushing a version tag like `1.7.0` (major.season.hotfix): additionally the zip is attached to the GitHub release of that tag (the release is created if it does not exist yet)
@@ -125,7 +140,7 @@ pip install -r requirements.txt pyinstaller
 cd src
 ```
 ```bash
-pyinstaller --noconfirm --clean --onefile --windowed --name Deep-Rock-Galactic-Save-Editor --icon app.ico --add-data "guids.json;." main.py
+pyinstaller --noconfirm --clean --onedir --windowed --noupx --name Deep-Rock-Galactic-Save-Editor --icon app.ico --add-data "guids.json;." main.py
 ```
 
 ## For developers

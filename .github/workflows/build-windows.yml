@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   build:
@@ -20,10 +22,15 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      # PyInstaller's prebuilt bootloader is flagged by some virus scanners;
+      # compiling it ourselves avoids most of these false positives.
+      - name: Install dependencies (PyInstaller with self-compiled bootloader)
+        env:
+          PYINSTALLER_COMPILE_BOOTLOADER: "1"
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt "pyinstaller>=6,<7"
+          python -m pip install --upgrade pip wheel
+          pip install -r requirements.txt
+          pip install --no-binary pyinstaller "pyinstaller>=6,<7"
 
       - name: Version
         id: version
@@ -35,19 +42,49 @@ jobs:
             echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Windows version info
+        shell: python
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          import os, re
+          version = os.environ["VERSION"]
+          nums = [int(n) for n in re.findall(r"\d+", version)[:3]] if re.match(r"\d", version) else []
+          nums = (nums + [0, 0, 0, 0])[:4]
+          info = f"""VSVersionInfo(
+            ffi=FixedFileInfo(filevers={tuple(nums)}, prodvers={tuple(nums)}, mask=0x3f, flags=0x0,
+                              OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+            kids=[
+              StringFileInfo([StringTable('040904B0', [
+                StringStruct('FileDescription', 'Deep Rock Galactic Save Editor'),
+                StringStruct('FileVersion', '{version}'),
+                StringStruct('InternalName', 'Deep-Rock-Galactic-Save-Editor'),
+                StringStruct('LegalCopyright', 'MIT License'),
+                StringStruct('OriginalFilename', 'Deep-Rock-Galactic-Save-Editor.exe'),
+                StringStruct('ProductName', 'Deep Rock Galactic Save Editor'),
+                StringStruct('ProductVersion', '{version}')])]),
+              VarFileInfo([VarStruct('Translation', [1033, 1200])])
+            ]
+          )
+          """
+          open("src/version_info.txt", "w", encoding="utf-8").write(info)
+
+      # one folder instead of one file: self-extracting one-file exes are the most common
+      # reason for virus scanner false positives
       - name: Build exe
         working-directory: src
         run: >
-          pyinstaller --noconfirm --clean --onefile --windowed
+          pyinstaller --noconfirm --clean --onedir --windowed --noupx
           --name Deep-Rock-Galactic-Save-Editor
           --icon app.ico
+          --version-file version_info.txt
           --add-data "guids.json;."
           main.py
 
       - name: Self test
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "src/dist/Deep-Rock-Galactic-Save-Editor.exe" -ArgumentList "--self-test" -Wait -PassThru
+          $p = Start-Process -FilePath "src/dist/Deep-Rock-Galactic-Save-Editor/Deep-Rock-Galactic-Save-Editor.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "self test failed with exit code $($p.ExitCode)" }
           Write-Host "self test passed"
 
@@ -55,10 +92,18 @@ jobs:
         shell: pwsh
         run: |
           $dir = "Deep-Rock-Galactic-Save-Editor-${{ steps.version.outputs.version }}"
-          New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item "src/dist/Deep-Rock-Galactic-Save-Editor.exe" "$dir/Deep-Rock-Galactic-Save-Editor-${{ steps.version.outputs.version }}.exe"
+          Copy-Item -Recurse "src/dist/Deep-Rock-Galactic-Save-Editor" $dir
           Copy-Item "src/custom_guids.example.json", "README.md", "LICENSE" $dir
           Compress-Archive -Path $dir -DestinationPath "$dir.zip"
+          Get-FileHash "$dir.zip", "$dir/Deep-Rock-Galactic-Save-Editor.exe" -Algorithm SHA256 | Format-List
+
+      # lets anyone check that the files were built from this repository:
+      # gh attestation verify <file> --repo OSCH04/Deep-Rock-Galactic-Save-Editor
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            Deep-Rock-Galactic-Save-Editor-${{ steps.version.outputs.version }}.zip
+            Deep-Rock-Galactic-Save-Editor-${{ steps.version.outputs.version }}/Deep-Rock-Galactic-Save-Editor.exe
 
       - uses: actions/upload-artifact@v4
         with:
