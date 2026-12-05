@@ -115,7 +115,7 @@ starts it once with `--self-test` (checks that all overclocks and icons are bund
 (exe, `custom_guids.example.json`, README, LICENSE):
 - every push to `main` or a `claude/...` branch: the zip is attached to the workflow run
   (Actions tab → run → Artifacts)
-- pushing a tag like `v1.1.0`: additionally a GitHub release with the zip is created
+- pushing a version tag like `1.7.0` (major.season.hotfix): additionally the zip is attached to the GitHub release of that tag (the release is created if it does not exist yet)
 
 To build locally on Windows:
 ```bash
