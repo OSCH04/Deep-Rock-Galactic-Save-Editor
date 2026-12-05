@@ -11,8 +11,8 @@ Deep Rock Galactic Save Editor is a tool for editing save files of the game Deep
 - Edit credits
 - Edit perk points
 - Edit dwarf level
-- Unlock Overclocks one by one (lock button next to each overclock on the dwarf pages)
-- Add your own overclocks, e.g. new season overclocks (see [Custom overclocks](#custom-overclocks))
+- Unlock Overclocks one by one (lock button next to each overclock on the dwarf pages), all 182 weapon overclocks up to Season 7
+- Add your own overclocks, e.g. from future seasons (see [Custom overclocks](#custom-overclocks))
 - Remove the "main save" mark from a save file (checkbox at the bottom left)
 - Automatically backup
 
@@ -60,8 +60,8 @@ python main.py
 - Once you finish editing, click the "save" button to save the changes.
 
 ## Custom overclocks
-The editor only knows the overclocks listed in `src/guids.json`. Overclocks that were added later
-(for example the Season 7 overclocks) can be added in a file called `custom_guids.json` next to
+The editor only knows the overclocks listed in `src/guids.json` (182 weapon overclocks, read from the
+Season 7 game files). Overclocks that are added in later updates can be added in a file called `custom_guids.json` next to
 `guids.json`. Copy `src/custom_guids.example.json`, rename it to `custom_guids.json` and add one entry
 per overclock:
 ```json
@@ -69,7 +69,7 @@ per overclock:
     "0123456789ABCDEF0123456789ABCDEF": {
         "class": "Driller",
         "weapon": "Subata 120",
-        "name": "Elemental Primer"
+        "name": "Example Overclock"
     }
 }
 ```
