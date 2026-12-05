@@ -21,11 +21,23 @@ class QSSLoader:
         with open(qss_file_name, 'r',  encoding='UTF-8') as file:
             return file.read()
         
+def app_dir() -> str:
+    """Folder with the editor's own data files (inside the bundle when run as .exe)."""
+    return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+
+def user_dir() -> str:
+    """Folder for files the user edits: next to the .exe, or next to the scripts."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 OC_CLASSES: tuple[str, ...] = ("Engineer", "Driller", "Gunner", "Scout")
-GUIDS_FILE: str = "guids.json"
-# user maintained list of additional overclocks (e.g. new season overclocks whose
-# GUIDs are not part of guids.json yet). Same format as guids.json.
-CUSTOM_GUIDS_FILE: str = "custom_guids.json"
+GUIDS_FILE: str = os.path.join(app_dir(), "guids.json")
+# user maintained list of additional overclocks (e.g. overclocks from later updates
+# whose GUIDs are not part of guids.json yet). Same format as guids.json.
+CUSTOM_GUIDS_FILE: str = os.path.join(user_dir(), "custom_guids.json")
 
 
 def load_overclock_guids(
@@ -46,9 +58,9 @@ def load_overclock_guids(
         with open(custom_file, "r", encoding="utf-8") as c:
             custom = json.load(c)
     except (OSError, ValueError) as e:
-        return guids, [f"{custom_file} could not be read: {e}"]
+        return guids, [f"{os.path.basename(custom_file)} could not be read: {e}"]
     if not isinstance(custom, dict):
-        return guids, [f"{custom_file} must contain a JSON object (GUID -> overclock)"]
+        return guids, [f"{os.path.basename(custom_file)} must contain a JSON object (GUID -> overclock)"]
 
     for raw_guid, entry in custom.items():
         guid = str(raw_guid).replace("-", "").strip().upper()
@@ -59,7 +71,7 @@ def load_overclock_guids(
             warnings.append(f"{raw_guid}: needs \"class\" ({', '.join(OC_CLASSES)}) and \"name\"")
             continue
         if guid in guids:
-            warnings.append(f"{raw_guid}: already in {guids_file}, skipped")
+            warnings.append(f"{raw_guid}: already in {os.path.basename(guids_file)}, skipped")
             continue
         guids[guid] = {
             "class": entry["class"],
