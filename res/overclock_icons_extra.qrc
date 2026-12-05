@@ -1,0 +1,42 @@
+<!DOCTYPE RCC><RCC version="1.0">
+  <!-- overclock icons added after icons.qrc / rc_icons.py was generated.
+       compile with: pyside6-rcc -g python overclock_icons_extra.qrc -o ../src/rc_icons_extra.py
+       and replace "from PySide6 import QtCore" with "from PyQt6 import QtCore" -->
+  <qresource prefix="overclocks">
+    <file>overclock_icons/Berzerkovs Scout.png</file>
+    <file>overclock_icons/Brain Wave Scrambler Driller.png</file>
+    <file>overclock_icons/Burst Fire Scout.png</file>
+    <file>overclock_icons/Cluster Charges Gunner.png</file>
+    <file>overclock_icons/Combustive Goo Mix Driller.png</file>
+    <file>overclock_icons/Conductive Thermals Scout.png</file>
+    <file>overclock_icons/Crystal Nucleation Driller.png</file>
+    <file>overclock_icons/Delayed Discharge Gunner.png</file>
+    <file>overclock_icons/Dismantler Rounds Gunner.png</file>
+    <file>overclock_icons/Elemental Primer Driller.png</file>
+    <file>overclock_icons/Field Magnifier Driller.png</file>
+    <file>overclock_icons/High Caliber Rounds Scout.png</file>
+    <file>overclock_icons/Hyperalloy Assembly Engineer.png</file>
+    <file>overclock_icons/Magnetic Barrel Alignment Gunner.png</file>
+    <file>overclock_icons/Manual Detonator Engineer.png</file>
+    <file>overclock_icons/Marked For Death Scout.png</file>
+    <file>overclock_icons/Micro-Conductor Add-On Engineer.png</file>
+    <file>overclock_icons/Mortar Rounds Gunner.png</file>
+    <file>overclock_icons/Neurotoxin Minelets Driller.png</file>
+    <file>overclock_icons/Prismatic Lens Engineer.png</file>
+    <file>overclock_icons/Pump Action Engineer.png</file>
+    <file>overclock_icons/Quickdraw Quiver Scout.png</file>
+    <file>overclock_icons/Rotary Overdrive Gunner.png</file>
+    <file>overclock_icons/Scorching Tide Driller.png</file>
+    <file>overclock_icons/Shell Shocker Scout.png</file>
+    <file>overclock_icons/Shield Transfer Module Engineer.png</file>
+    <file>overclock_icons/Shockwave Amplifier Scout.png</file>
+    <file>overclock_icons/Sinusoidal Amplifier Driller.png</file>
+    <file>overclock_icons/Smart Cluster Engineer.png</file>
+    <file>overclock_icons/SmЯt Trigger OS™ Engineer.png</file>
+    <file>overclock_icons/Stopping Power Gunner.png</file>
+    <file>overclock_icons/Supercell Payload Engineer.png</file>
+    <file>overclock_icons/Tactical Mobility Scout.png</file>
+    <file>overclock_icons/Trick Shot Gunner.png</file>
+    <file>overclock_icons/Velocity Rounds Engineer.png</file>
+  </qresource>
+</RCC>

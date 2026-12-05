@@ -6,6 +6,7 @@ from PyQt6 import uic
 from window import Ui_DeepRockGalacticSaveEditor
 from PyQt6.QtWidgets import QFileDialog
 import modules
+import rc_icons_extra  # noqa: F401  overclock icons added after rc_icons.py was generated
 from definitions import (GUID_RE, MAX_BADGES, PROMO_RANKS, RANK_TITLES, RESOURCE_GUIDS,
                                      LATEST_SEASON, XP_PER_SEASON_LEVEL,
                                      XP_TABLE)
