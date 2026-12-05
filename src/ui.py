@@ -6,8 +6,9 @@ from PyQt6 import uic
 from window import Ui_DeepRockGalacticSaveEditor
 from PyQt6.QtWidgets import QFileDialog
 import modules
+import rc_icons_extra  # noqa: F401  overclock icons added after rc_icons.py was generated
 from definitions import (GUID_RE, MAX_BADGES, PROMO_RANKS, RANK_TITLES, RESOURCE_GUIDS,
-                                     SEASON_GUID, XP_PER_SEASON_LEVEL,
+                                     LATEST_SEASON, XP_PER_SEASON_LEVEL,
                                      XP_TABLE)
 from typing import Any
 
@@ -108,6 +109,34 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
         self.save_button.setEnabled(False)
 
         self.seasonLvlBox.setMaximum(999)
+
+        # checkboxes for the flags that mark the save as "main" save (bottom left)
+        self.mainFlagWidget = QWidget(parent=self.centralwidget)
+        self.mainFlagWidget.setGeometry(QtCore.QRect(20, 545, 600, 50))
+        self.mainFlagLayout = QHBoxLayout(self.mainFlagWidget)
+        self.mainFlagLayout.setContentsMargins(0, 0, 0, 0)
+        self.mainFlagLayout.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
+        self.main_flag_boxes: list[QtWidgets.QCheckBox] = []
+        self.mainFlagInfo = QLabel()
+        flag_font = QtGui.QFont()
+        flag_font.setFamily("Segoe UI Black")
+        flag_font.setPointSize(10)
+        flag_font.setBold(True)
+        self.mainFlagInfo.setFont(flag_font)
+        self.mainFlagInfo.setStyleSheet("color: rgb(156, 163, 175);")
+        self.mainFlagLayout.addWidget(self.mainFlagInfo)
+
+        # shows which season was detected in the loaded save file
+        self.seasonInfoLabel = QLabel(parent=self.scrollAreaWidgetContents_2)
+        self.seasonInfoLabel.setGeometry(QtCore.QRect(50, 150, 902, 60))
+        season_font = QtGui.QFont()
+        season_font.setFamily("Segoe UI Black")
+        season_font.setPointSize(12)
+        season_font.setBold(True)
+        self.seasonInfoLabel.setFont(season_font)
+        self.seasonInfoLabel.setStyleSheet("color: rgb(255, 255, 255);\nborder: 0px")
+        self.seasonInfoLabel.setWordWrap(True)
+        self.seasonInfoLabel.setText(f"SEASON {LATEST_SEASON}")
         
         self.scrollArea.setStyleSheet(stylesheet)
         self.scrollArea_3.setStyleSheet(stylesheet)
@@ -120,8 +149,10 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
         self.scrollArea_5.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scrollArea_6.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-        with open("guids.json", "r") as g:
-            self.guid_dict = json.loads(g.read())
+        # guids.json plus the user's own overclocks from custom_guids.json
+        self.guid_dict, self.custom_guid_warnings = modules.load_overclock_guids()
+        if self.custom_guid_warnings:
+            QtCore.QTimer.singleShot(0, self.show_custom_guid_warnings)
         
         #init overclocks ui
         self.engineer_oc_list = []
@@ -152,13 +183,21 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
 
             icon_widget = QWidget()
             icon_widget.setFixedSize(40, 40)
+            icon_path = f":/overclocks/overclock_icons/{value['name']} {value['class']}.png"
+            if not QtCore.QFile.exists(icon_path):
+                # e.g. overclocks from custom_guids.json have no icon of their own
+                icon_path = ":/icons/Overclock.png"
             icon_widget.setStyleSheet(
-                f"image: url(:/overclocks/overclock_icons/{value['name']} {value['class']}.png);"
+                f"image: url({icon_path});"
                 "background-color: rgb(36, 52, 84);"
                 "border: 0px solid rgb(255, 156, 0);")
             hbox.addWidget(icon_widget)
 
             oc_label = QLabel(value["name"])
+            tooltip = value.get("weapon", "")
+            if value.get("custom"):
+                tooltip = f"{tooltip} (custom_guids.json, GUID {key})".strip()
+            oc_label.setToolTip(tooltip)
             sizePolicy = QtWidgets.QSizePolicy(QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Fixed)
             sizePolicy.setHorizontalStretch(1)
             sizePolicy.setVerticalStretch(0)
@@ -334,6 +373,18 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
         self.seasonXPBox.setValue(season_total_xp % XP_PER_SEASON_LEVEL)
         self.seasonLvlBox.setValue(season_total_xp // XP_PER_SEASON_LEVEL)
         self.scripBox.setValue(data["season"]["scrip"])
+        if data["season"]["found"]:
+            self.seasonInfoLabel.setText(f"SEASON {data['season']['number']}")
+        else:
+            self.seasonInfoLabel.setText(
+                f"NO SEASON {LATEST_SEASON} DATA FOUND - start the game once in the current season, "
+                "then reopen the save file. Season values will not be saved."
+            )
+        self.seasonXPBox.setEnabled(data["season"]["found"])
+        self.seasonLvlBox.setEnabled(data["season"]["found"])
+        self.scripBox.setEnabled(data["season"]["found"])
+        #main save flags
+        self.show_main_flags(data["main_flags"])
         #resources
         for key, value in self.resources_box.items():
             value.setValue(data["resources"][key])
@@ -388,6 +439,48 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
                 i.setIcon(QtGui.QIcon(f":/icons/locked.png"))
                 i.setChecked(False)
 
+
+    def show_custom_guid_warnings(self) -> None:
+        QMessageBox.warning(
+            self,
+            "custom_guids.json",
+            "Some entries of custom_guids.json were skipped:\n\n"
+            + "\n".join(self.custom_guid_warnings),
+        )
+
+    def show_main_flags(self, flags: list[dict[str, Any]]) -> None:
+        for box in self.main_flag_boxes:
+            self.mainFlagLayout.removeWidget(box)
+            box.deleteLater()
+        self.main_flag_boxes = []
+        if not flags:
+            self.mainFlagInfo.setText("No \"main save\" flag found in this save file")
+            self.mainFlagInfo.show()
+            return
+        self.mainFlagInfo.hide()
+        names = [f["name"] for f in flags]
+        for flag in flags:
+            text = "MAIN SAVE" if len(flags) == 1 else flag["name"]
+            if names.count(flag["name"]) > 1:
+                text += f" #{flag['index'] + 1}"
+            box = QtWidgets.QCheckBox(text)
+            box.setChecked(flag["value"])
+            box.setToolTip(
+                f"Save property \"{flag['name']}\". Uncheck to no longer mark this save as main save."
+            )
+            font = QtGui.QFont()
+            font.setFamily("Segoe UI Black")
+            font.setPointSize(11)
+            font.setBold(True)
+            box.setFont(font)
+            box.setStyleSheet(
+                "QCheckBox{color: rgb(255, 255, 255);}"
+                "QCheckBox::indicator{width: 16px; height: 16px; border: 2px solid rgb(255, 156, 0);"
+                "background-color: rgb(17, 24, 39);}"
+                "QCheckBox::indicator:checked{background-color: rgb(255, 156, 0);}"
+            )
+            self.mainFlagLayout.addWidget(box)
+            self.main_flag_boxes.append(box)
 
     def xp_total_to_level(self, xp: int) -> tuple[int, int]:
         for i in XP_TABLE:
@@ -450,6 +543,10 @@ class MainWindow(QtWidgets.QMainWindow, Ui_DeepRockGalacticSaveEditor):
         changes['overclocks']['unforged'] = self.Handler.state['overclocks']['unforged']
         changes['overclocks']['all'] = self.Handler.state['overclocks']['all']
         changes['overclocks']['unacquired'] = self.Handler.state['overclocks']['unacquired']
+        changes['main_flags'] = [
+            {"name": flag["name"], "index": flag["index"], "value": box.isChecked()}
+            for flag, box in zip(self.Handler.state["main_flags"], self.main_flag_boxes)
+        ]
         self.Handler.save_changes(changes, self.file_name)
         dlg = QMessageBox(self)
         dlg.setWindowTitle("Saved")

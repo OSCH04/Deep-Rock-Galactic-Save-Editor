@@ -1,11 +1,14 @@
+import os
 import sys
 import struct
 import json
-from typing import Any
+from typing import Any, Optional
 from copy import deepcopy
 from definitions import (GUID_RE, MAX_BADGES, PROMO_RANKS, RANK_TITLES, RESOURCE_GUIDS,
-                                     SEASON_GUID, XP_PER_SEASON_LEVEL,
-                                     XP_TABLE)
+                                     SEASON_GUIDS, LATEST_SEASON, SEASON_XP_HEADER,
+                                     SEASON_TOKENS_NAME, SEASON_XP_OFFSET,
+                                     SEASON_SCRIP_OFFSET, SEASON_TOKENS_NAME_OFFSET,
+                                     XP_PER_SEASON_LEVEL, XP_TABLE)
 if sys.platform == "win32":
     import winreg # type: ignore
 
@@ -18,12 +21,192 @@ class QSSLoader:
         with open(qss_file_name, 'r',  encoding='UTF-8') as file:
             return file.read()
         
+def app_dir() -> str:
+    """Folder with the editor's own data files (inside the bundle when run as .exe)."""
+    return getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+
+def user_dir() -> str:
+    """Folder for files the user edits: next to the .exe, or next to the scripts."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+OC_CLASSES: tuple[str, ...] = ("Engineer", "Driller", "Gunner", "Scout")
+GUIDS_FILE: str = os.path.join(app_dir(), "guids.json")
+# user maintained list of additional overclocks (e.g. overclocks from later updates
+# whose GUIDs are not part of guids.json yet). Same format as guids.json.
+CUSTOM_GUIDS_FILE: str = os.path.join(user_dir(), "custom_guids.json")
+
+
+def load_overclock_guids(
+    guids_file: str = GUIDS_FILE, custom_file: str = CUSTOM_GUIDS_FILE
+) -> tuple[dict[str, dict[str, Any]], list[str]]:
+    """Load the overclock database and merge the user's custom overclocks into it.
+
+    Returns (guid dict, list of warnings about skipped custom entries).
+    """
+    with open(guids_file, "r", encoding="utf-8") as g:
+        guids: dict[str, dict[str, Any]] = json.load(g)
+
+    warnings: list[str] = []
+    if not os.path.exists(custom_file):
+        return guids, warnings
+
+    try:
+        with open(custom_file, "r", encoding="utf-8") as c:
+            custom = json.load(c)
+    except (OSError, ValueError) as e:
+        return guids, [f"{os.path.basename(custom_file)} could not be read: {e}"]
+    if not isinstance(custom, dict):
+        return guids, [f"{os.path.basename(custom_file)} must contain a JSON object (GUID -> overclock)"]
+
+    for raw_guid, entry in custom.items():
+        guid = str(raw_guid).replace("-", "").strip().upper()
+        if len(guid) != 32 or any(ch not in "0123456789ABCDEF" for ch in guid):
+            warnings.append(f"{raw_guid}: not a valid 32 digit hex GUID")
+            continue
+        if not isinstance(entry, dict) or entry.get("class") not in OC_CLASSES or not entry.get("name"):
+            warnings.append(f"{raw_guid}: needs \"class\" ({', '.join(OC_CLASSES)}) and \"name\"")
+            continue
+        if guid in guids:
+            warnings.append(f"{raw_guid}: already in {os.path.basename(guids_file)}, skipped")
+            continue
+        guids[guid] = {
+            "class": entry["class"],
+            "weapon": entry.get("weapon", ""),
+            "name": entry["name"],
+            "cost": entry.get("cost", {}),
+            "custom": True,
+        }
+    return guids, warnings
+
+
+BOOL_PROPERTY_TYPE: bytes = b"\x0d\x00\x00\x00BoolProperty\x00"
+# BoolProperty: <name FString> <type FString> <int64 size = 0> <uint8 value> <uint8 has guid>
+BOOL_PROPERTY_SIZE: bytes = b"\x00" * 8
+
+
+def _fstring(name: str) -> bytes:
+    raw = name.encode("ascii") + b"\x00"
+    return struct.pack("i", len(raw)) + raw
+
+
+def find_bool_properties(save_bytes: bytes, name_contains: str = "") -> list[dict[str, Any]]:
+    """Find all BoolProperty values in the save whose name contains name_contains (case-insensitive).
+
+    Returns a list of {"name", "index", "value"} where index counts occurrences of
+    the same name, so the property can be found again after the file changed size.
+    """
+    found: list[dict[str, Any]] = []
+    seen: dict[str, int] = {}
+    marker = BOOL_PROPERTY_TYPE + BOOL_PROPERTY_SIZE
+    pos = save_bytes.find(marker)
+    while pos != -1:
+        name = None
+        # the name FString directly precedes the type: <int32 length><chars><\0>
+        for length in range(2, 129):
+            start = pos - length
+            if start < 4:
+                break
+            if struct.unpack("i", save_bytes[start - 4 : start])[0] != length:
+                continue
+            raw = save_bytes[start:pos]
+            if raw[-1:] == b"\x00" and all(32 < ch < 127 for ch in raw[:-1]):
+                name = raw[:-1].decode("ascii")
+                break
+        value_pos = pos + len(marker)
+        if name is not None and value_pos < len(save_bytes):
+            index = seen.get(name, 0)
+            seen[name] = index + 1
+            if name_contains.lower() in name.lower():
+                found.append({"name": name, "index": index, "value": save_bytes[value_pos] != 0})
+        pos = save_bytes.find(marker, pos + 1)
+    return found
+
+
+def set_bool_property(save_bytes: bytes, name: str, value: bool, index: int = 0) -> bytes:
+    """Set the index-th BoolProperty called name. Returns the save unchanged if it is not found."""
+    marker = _fstring(name) + BOOL_PROPERTY_TYPE + BOOL_PROPERTY_SIZE
+    pos = -1
+    for _ in range(index + 1):
+        pos = save_bytes.find(marker, pos + 1)
+        if pos == -1:
+            return save_bytes
+    value_pos = pos + len(marker)
+    return save_bytes[:value_pos] + (b"\x01" if value else b"\x00") + save_bytes[value_pos + 1 :]
+
+
+def find_season_entries(save_bytes: bytes) -> list[tuple[str, int]]:
+    """Return (GUID hex, position of GUID) for every season entry in the save, in file order.
+
+    A season entry is a 16 byte GUID directly followed by the IntProperty "XP"
+    and then the IntProperty "Tokens" (scrip).
+    """
+    entries: list[tuple[str, int]] = []
+    guid_length = 16
+    pos = save_bytes.find(SEASON_XP_HEADER)
+    while pos != -1:
+        guid_pos = pos - guid_length
+        tokens_pos = guid_pos + SEASON_TOKENS_NAME_OFFSET
+        if (
+            guid_pos >= 0
+            and save_bytes[tokens_pos : tokens_pos + len(SEASON_TOKENS_NAME)] == SEASON_TOKENS_NAME
+        ):
+            entries.append((save_bytes[guid_pos:pos].hex().upper(), guid_pos))
+        pos = save_bytes.find(SEASON_XP_HEADER, pos + 1)
+    return entries
+
+
+def detect_season(save_bytes: bytes) -> Optional[tuple[int, str]]:
+    """Find the newest season stored in the save file.
+
+    Returns (season number, season GUID hex) or None if no season data exists.
+    Season GUIDs that are not listed in SEASON_GUIDS belong to seasons newer than
+    the newest known one (e.g. Season 7) and are numbered in file order.
+    """
+    known: dict[str, int] = {guid: num for num, guid in SEASON_GUIDS.items()}
+    entries = find_season_entries(save_bytes)
+
+    if not entries:
+        # fall back to searching the known GUIDs directly (newest first)
+        for num in sorted(SEASON_GUIDS, reverse=True):
+            if save_bytes.find(bytes.fromhex(SEASON_GUIDS[num])) != -1:
+                return num, SEASON_GUIDS[num]
+        return None
+
+    seasons: list[tuple[int, str]] = []
+    next_unknown = max(SEASON_GUIDS) + 1
+    for guid, _ in entries:
+        if guid in known:
+            seasons.append((known[guid], guid))
+        elif guid not in [g for _, g in seasons]:
+            seasons.append((next_unknown, guid))
+            next_unknown += 1
+    return max(seasons)
+
+
+def find_season_pos(save_bytes: bytes, season_guid: str) -> int:
+    """Position of the season entry with the given GUID, or -1."""
+    guid = bytes.fromhex(season_guid)
+    pos = save_bytes.find(guid + SEASON_XP_HEADER)
+    if pos == -1:
+        # fall back to the plain GUID (previous behaviour of the editor)
+        pos = save_bytes.find(guid)
+    return pos
+
+
 class SaveDataHandler:
     def __init__(self, save_file:bytes):
         self.state = dict()
         self.save_file = save_file
-        with open("guids.json", "r") as g:
-            self.guid_dict = json.loads(g.read())
+        detected = detect_season(save_file)
+        if detected is None:
+            self.season_number, self.season_guid = LATEST_SEASON, None
+        else:
+            self.season_number, self.season_guid = detected
+        self.guid_dict, _ = load_overclock_guids()
 
     def init_values(self):
         self.state["xp"] = self.get_xp(self.save_file)
@@ -46,6 +229,8 @@ class SaveDataHandler:
         self.state["resources"]["barley"] = resources["barley"]
         self.state["resources"]["malt"] = resources["malt"]
         self.state["season"] = self.get_season_data(self.save_file)
+        # flags that mark the save as the main save (BoolProperty with "Main" in its name)
+        self.state["main_flags"] = find_bool_properties(self.save_file, "main")
         forged, unacquired, unforged, oc_all = self.get_overclocks()
         self.state["overclocks"] = dict()
         self.state["overclocks"]["forged"] = forged
@@ -104,22 +289,27 @@ class SaveDataHandler:
         # pp(xp_dict)
         return xp_dict
     
-    def get_season_data(self, save_bytes) -> dict[str, int]:
-        # scrip_marker = bytes.fromhex("546F6B656E73")
-        season_xp_marker: bytes = bytes.fromhex(SEASON_GUID)
-        season_xp_offset = 48
-        scrip_offset = 88
+    def get_season_data(self, save_bytes) -> dict[str, Any]:
+        result: dict[str, Any] = {
+            "xp": 0,
+            "scrip": 0,
+            "number": self.season_number,
+            "guid": self.season_guid,
+            "found": False,
+        }
+        if self.season_guid is None:
+            return result
 
-        season_xp_pos = save_bytes.find(season_xp_marker) + season_xp_offset
-        scrip_pos = save_bytes.find(season_xp_marker) + scrip_offset
+        guid_pos = find_season_pos(save_bytes, self.season_guid)
+        if guid_pos == -1:
+            return result
 
-        if season_xp_pos == season_xp_offset - 1 and scrip_pos == scrip_offset - 1:
-            return {"xp": 0, "scrip": 0}
-
-        season_xp = struct.unpack("i", save_bytes[season_xp_pos : season_xp_pos + 4])[0]
-        scrip = struct.unpack("i", save_bytes[scrip_pos : scrip_pos + 4])[0]
-
-        return {"xp": season_xp, "scrip": scrip}
+        season_xp_pos = guid_pos + SEASON_XP_OFFSET
+        scrip_pos = guid_pos + SEASON_SCRIP_OFFSET
+        result["xp"] = struct.unpack("i", save_bytes[season_xp_pos : season_xp_pos + 4])[0]
+        result["scrip"] = struct.unpack("i", save_bytes[scrip_pos : scrip_pos + 4])[0]
+        result["found"] = True
+        return result
     
     def get_credits(self, save_bytes:bytes):
         marker = b"Credits"
@@ -473,13 +663,19 @@ class SaveDataHandler:
                 save_data[:schematic_save_pos] + schematic_save_size + save_data[schematic_save_end_pos:]
             )
 
-        # write season data
-        season_xp_marker: bytes = bytes.fromhex(SEASON_GUID)
-        season_xp_offset = 48
-        season_xp_pos: int = save_data.find(season_xp_marker) + season_xp_offset
-        # scrip_marker = b"Tokens"
-        scrip_offset = 88
-        scrip_pos: int = save_data.find(season_xp_marker) + scrip_offset
+        # write "main save" flags
+        for flag in new_values.get("main_flags", []):
+            save_data = set_bool_property(save_data, flag["name"], flag["value"], flag["index"])
+
+        # write season data (only if the season entry exists in the save file,
+        # otherwise the values would be written to a wrong position)
+        season_guid_pos: int = (
+            -1 if self.season_guid is None else find_season_pos(save_data, self.season_guid)
+        )
+        if season_guid_pos == -1:
+            return save_data
+        season_xp_pos: int = season_guid_pos + SEASON_XP_OFFSET
+        scrip_pos: int = season_guid_pos + SEASON_SCRIP_OFFSET
 
         save_data = (
             save_data[:season_xp_pos]

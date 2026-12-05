@@ -1040,12 +1040,12 @@
         "weapon": "Subata 120",
         "name": "Chain Hit",
         "cost": {
-            "credits": 7300,
-            "bismor": 0,
-            "croppa": 0,
-            "enor": 80,
-            "jadiz": 110,
-            "magnite": 120,
+            "credits": 7600,
+            "bismor": 65,
+            "croppa": 120,
+            "enor": 0,
+            "jadiz": 100,
+            "magnite": 0,
             "umanite": 0
         }
     },
@@ -1096,13 +1096,13 @@
         "weapon": "Subata 120",
         "name": "Homebrew Powder",
         "cost": {
-            "credits": 8100,
-            "bismor": 95,
-            "croppa": 0,
+            "credits": 7150,
+            "bismor": 135,
+            "croppa": 100,
             "enor": 0,
-            "jadiz": 140,
-            "magnite": 0,
-            "umanite": 65
+            "jadiz": 0,
+            "magnite": 70,
+            "umanite": 0
         }
     },
     "587488BA77B28D4DA177400D995737A7": {
@@ -1180,13 +1180,13 @@
         "weapon": "'Bulldog' Heavy Revolver",
         "name": "Homebrew Powder",
         "cost": {
-            "credits": 8100,
-            "bismor": 95,
-            "croppa": 0,
-            "enor": 0,
-            "jadiz": 140,
-            "magnite": 0,
-            "umanite": 65
+            "credits": 7350,
+            "bismor": 0,
+            "croppa": 135,
+            "enor": 105,
+            "jadiz": 0,
+            "magnite": 70,
+            "umanite": 0
         }
     },
     "D1306CBC8421B248A4B95B332DF3E056": {
@@ -1360,15 +1360,15 @@
     "3C42DBEA3021EE44AF6D944A91314D75": {
         "class": "Engineer",
         "weapon": "'Stubby' Voltaic SMG",
-        "name": "Turret Arc",
+        "name": "Micro-Conductor Add-On",
         "cost": {
-            "credits": 8350,
-            "bismor": 100,
-            "croppa": 135,
+            "credits": 7300,
+            "bismor": 60,
+            "croppa": 0,
             "enor": 0,
             "jadiz": 0,
-            "magnite": 0,
-            "umanite": 60
+            "magnite": 110,
+            "umanite": 120
         }
     },
     "1E41880C9E18FC439B82B69F19F0A191": {
@@ -1736,10 +1736,10 @@
         }
     },
     "5F614059B3ADA14E930831EF4B609802": {
-        "class":"Driller",
-        "weapon":"Colette Wave Cooker",
-        "name":"Liquid Cooling System",
-        "cost": { 
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Liquid Cooling System",
+        "cost": {
             "credits": 7400,
             "bismor": 125,
             "croppa": 0,
@@ -1750,24 +1750,24 @@
         }
     },
     "79A870ED00C9814A942BE4AD49A10B63": {
-        "class":"Driller",
-        "weapon":"Colette Wave Cooker",
-        "name":"Super Focus Lens",
-        "cost": { 
-            "credits": 7400,
-            "bismor": 125,
-            "croppa": 0,
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Super Focus Lens",
+        "cost": {
+            "credits": 7550,
+            "bismor": 130,
+            "croppa": 80,
             "enor": 0,
-            "jadiz": 65,
+            "jadiz": 105,
             "magnite": 0,
-            "umanite": 95
+            "umanite": 0
         }
     },
     "0CD9E18B85E271449901D38D50BA62B4": {
-        "class":"Driller",
-        "weapon":"Colette Wave Cooker",
-        "name":"Diffusion Ray",
-        "cost": { 
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Diffusion Ray",
+        "cost": {
             "credits": 8300,
             "bismor": 0,
             "croppa": 105,
@@ -1778,24 +1778,24 @@
         }
     },
     "A3E85790ABCBC74ABCCB3CC636509A1B": {
-        "class":"Driller",
-        "weapon":"Colette Wave Cooker",
-        "name":"Mega Power Supply",
-        "cost": { 
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Mega Power Supply",
+        "cost": {
             "credits": 8100,
             "bismor": 0,
             "croppa": 95,
             "enor": 0,
             "jadiz": 0,
-            "magnite": 95,
+            "magnite": 65,
             "umanite": 140
         }
     },
     "48648832AA11E04DAE9F2E8ADF89AD8D": {
-        "class":"Driller",
-        "weapon":"Colette Wave Cooker",
-        "name":"Blistering Necrosis",
-        "cost": { 
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Blistering Necrosis",
+        "cost": {
             "credits": 7850,
             "bismor": 70,
             "croppa": 130,
@@ -1806,10 +1806,10 @@
         }
     },
     "5EDD2987DB047F498ADD72FCEB6C1EE3": {
-        "class":"Driller",
-        "weapon":"Colette Wave Cooker",
-        "name":"Gamma Contamination",
-        "cost": { 
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Gamma Contamination",
+        "cost": {
             "credits": 8350,
             "bismor": 100,
             "croppa": 0,
@@ -1820,10 +1820,10 @@
         }
     },
     "F1432F121F68E04DA0C5DD8E50CF717D": {
-        "class":"Engineer",
-        "weapon":"Shard Diffractor",
-        "name":"Efficiency Tweaks",
-        "cost": { 
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Efficiency Tweaks",
+        "cost": {
             "credits": 7650,
             "bismor": 0,
             "croppa": 120,
@@ -1834,9 +1834,9 @@
         }
     },
     "71D81BC3DBC28F4D905A6C9F4A8B55AE": {
-        "class":"Engineer",
-        "weapon":"Shard Diffractor",
-        "name":"Automated Beam Controller",
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Automated Beam Controller",
         "cost": {
             "credits": 8050,
             "bismor": 90,
@@ -1848,9 +1848,9 @@
         }
     },
     "F1880C6F7BEF10478E77EE4FC63481F6": {
-        "class":"Engineer",
-        "weapon":"Shard Diffractor",
-        "name":"Feedback Loop",
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Feedback Loop",
         "cost": {
             "credits": 7200,
             "bismor": 0,
@@ -1862,9 +1862,9 @@
         }
     },
     "7BB7C21FA1D1E64A8C007CE6A023A412": {
-        "class":"Engineer",
-        "weapon":"Shard Diffractor",
-        "name":"Volatile Impact Reactor",
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Volatile Impact Reactor",
         "cost": {
             "credits": 8300,
             "bismor": 65,
@@ -1876,23 +1876,23 @@
         }
     },
     "D330723969BCE44CB1EBE9009A2F6E0D": {
-        "class":"Engineer",
-        "weapon":"Shard Diffractor",
-        "name":"Plastcrete Catalyst",
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Plastcrete Catalyst",
         "cost": {
-            "credits": 8300,
-            "bismor": 65,
-            "croppa": 0,
-            "enor": 105,
-            "jadiz": 0,
-            "magnite": 125,
+            "credits": 7950,
+            "bismor": 0,
+            "croppa": 110,
+            "enor": 0,
+            "jadiz": 125,
+            "magnite": 75,
             "umanite": 0
         }
     },
     "187A18BA5283D24C905A37F4FB123BA0": {
-        "class":"Engineer",
-        "weapon":"Shard Diffractor",
-        "name":"Overdrive Booster",
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Overdrive Booster",
         "cost": {
             "credits": 7900,
             "bismor": 120,
@@ -1951,11 +1951,11 @@
         "name": "The Mole",
         "cost": {
             "credits": 8100,
-            "bismor": 70,
+            "bismor": 0,
             "croppa": 0,
             "enor": 95,
             "jadiz": 125,
-            "magnite": 0,
+            "magnite": 70,
             "umanite": 0
         }
     },
@@ -1982,7 +1982,7 @@
             "bismor": 70,
             "croppa": 125,
             "enor": 0,
-            "jadiz": 100,
+            "jadiz": 0,
             "magnite": 95,
             "umanite": 0
         }
@@ -1995,7 +1995,7 @@
             "credits": 8400,
             "bismor": 0,
             "croppa": 95,
-            "enor": 0,
+            "enor": 70,
             "jadiz": 0,
             "magnite": 0,
             "umanite": 125
@@ -2024,9 +2024,9 @@
             "bismor": 0,
             "croppa": 75,
             "enor": 0,
-            "jadiz": 0,
+            "jadiz": 105,
             "magnite": 135,
-            "umanite": 105
+            "umanite": 0
         }
     },
     "DDCA81E29C6BE8488C2DF4F0B0C72A72": {
@@ -2069,6 +2069,482 @@
             "jadiz": 100,
             "magnite": 65,
             "umanite": 0
+        }
+    },
+    "34B2EB764839C94CB7F96B5567317255": {
+        "class": "Scout",
+        "weapon": "Deepcore GK2",
+        "name": "Burst Fire",
+        "cost": {
+            "credits": 8300,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 110,
+            "jadiz": 75,
+            "magnite": 0,
+            "umanite": 140
+        }
+    },
+    "F87380FA4EC44A41A79974F6BAC074A6": {
+        "class": "Gunner",
+        "weapon": "'Thunderhead' Heavy Autocannon",
+        "name": "Mortar Rounds",
+        "cost": {
+            "credits": 7300,
+            "bismor": 0,
+            "croppa": 140,
+            "enor": 0,
+            "jadiz": 70,
+            "magnite": 110,
+            "umanite": 0
+        }
+    },
+    "4D2ACAFC30FFB542A645C75948EFE75F": {
+        "class": "Scout",
+        "weapon": "M1000 Classic",
+        "name": "Marked For Death",
+        "cost": {
+            "credits": 7150,
+            "bismor": 90,
+            "croppa": 0,
+            "enor": 140,
+            "jadiz": 75,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "C020BD43B07F84418D490F9B119FCAEE": {
+        "class": "Gunner",
+        "weapon": "BRT7 Burst Fire Gun",
+        "name": "Magnetic Barrel Alignment",
+        "cost": {
+            "credits": 8450,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 75,
+            "jadiz": 95,
+            "magnite": 130,
+            "umanite": 0
+        }
+    },
+    "659B31DB5C9B354D8616949F772C4026": {
+        "class": "Driller",
+        "weapon": "Experimental Plasma Charger",
+        "name": "Field Magnifier",
+        "cost": {
+            "credits": 7600,
+            "bismor": 65,
+            "croppa": 140,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 95
+        }
+    },
+    "FCFC88FF336A3343ADBB361F34037AF2": {
+        "class": "Gunner",
+        "weapon": "Armskore Coil Gun",
+        "name": "Delayed Discharge",
+        "cost": {
+            "credits": 8550,
+            "bismor": 105,
+            "croppa": 140,
+            "enor": 0,
+            "jadiz": 75,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "150E6FF53A8AD3478D90928744B3C5EB": {
+        "class": "Gunner",
+        "weapon": "Armskore Coil Gun",
+        "name": "Trick Shot",
+        "cost": {
+            "credits": 8300,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 120,
+            "magnite": 105,
+            "umanite": 70
+        }
+    },
+    "4AD58615AC68374F819663AD4C510B6D": {
+        "class": "Engineer",
+        "weapon": "'Warthog' Auto 210",
+        "name": "Pump Action",
+        "cost": {
+            "credits": 8550,
+            "bismor": 100,
+            "croppa": 0,
+            "enor": 80,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 135
+        }
+    },
+    "233080B327832848AAB1D1EF8ACC1099": {
+        "class": "Scout",
+        "weapon": "Nishanka Boltshark X-80",
+        "name": "Quickdraw Quiver",
+        "cost": {
+            "credits": 7050,
+            "bismor": 105,
+            "croppa": 0,
+            "enor": 65,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 125
+        }
+    },
+    "2406E7980F5CCC449B3FF39C9B9F0807": {
+        "class": "Driller",
+        "weapon": "Cryo Cannon",
+        "name": "Crystal Nucleation",
+        "cost": {
+            "credits": 8300,
+            "bismor": 0,
+            "croppa": 65,
+            "enor": 135,
+            "jadiz": 100,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "3E740440FD5F4B44AC1275CAD4BAE1E0": {
+        "class": "Scout",
+        "weapon": "Zhukov NUK17",
+        "name": "Berzerkovs",
+        "cost": {
+            "credits": 7800,
+            "bismor": 120,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 95,
+            "magnite": 60,
+            "umanite": 0
+        }
+    },
+    "FBE7BA5BECF26D40B904733C44DAE364": {
+        "class": "Scout",
+        "weapon": "Zhukov NUK17",
+        "name": "High Caliber Rounds",
+        "cost": {
+            "credits": 7050,
+            "bismor": 120,
+            "croppa": 0,
+            "enor": 80,
+            "jadiz": 0,
+            "magnite": 90,
+            "umanite": 0
+        }
+    },
+    "1EE001392B4CE74297929AEA2C888CA5": {
+        "class": "Scout",
+        "weapon": "Zhukov NUK17",
+        "name": "Tactical Mobility",
+        "cost": {
+            "credits": 8500,
+            "bismor": 0,
+            "croppa": 70,
+            "enor": 120,
+            "jadiz": 100,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "E5D05E38562B34408054603F41E99091": {
+        "class": "Driller",
+        "weapon": "CRSPR Flamethrower",
+        "name": "Scorching Tide",
+        "cost": {
+            "credits": 7300,
+            "bismor": 70,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 105,
+            "umanite": 140
+        }
+    },
+    "B6772BCBDAB2A8469058B4C0AC876413": {
+        "class": "Gunner",
+        "weapon": "'Lead Storm' Powered Minigun",
+        "name": "Rotary Overdrive",
+        "cost": {
+            "credits": 8550,
+            "bismor": 110,
+            "croppa": 0,
+            "enor": 80,
+            "jadiz": 0,
+            "magnite": 120,
+            "umanite": 0
+        }
+    },
+    "48B4DE944D359341920EFCBBADD235C5": {
+        "class": "Driller",
+        "weapon": "Corrosive Sludge Pump",
+        "name": "Combustive Goo Mix",
+        "cost": {
+            "credits": 8950,
+            "bismor": 135,
+            "croppa": 0,
+            "enor": 60,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 105
+        }
+    },
+    "49FED891D3D84043AFA7B71194A2C554": {
+        "class": "Engineer",
+        "weapon": "Deepcore 40mm PGL",
+        "name": "Smart Cluster",
+        "cost": {
+            "credits": 7950,
+            "bismor": 65,
+            "croppa": 100,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 125,
+            "umanite": 0
+        }
+    },
+    "1B62704137BAE141982892E9947FA199": {
+        "class": "Engineer",
+        "weapon": "Deepcore 40mm PGL",
+        "name": "Manual Detonator",
+        "cost": {
+            "credits": 8450,
+            "bismor": 65,
+            "croppa": 140,
+            "enor": 0,
+            "jadiz": 100,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "DF582B4A81890441B983EFBE2F7967F0": {
+        "class": "Engineer",
+        "weapon": "Deepcore 40mm PGL",
+        "name": "Supercell Payload",
+        "cost": {
+            "credits": 7950,
+            "bismor": 100,
+            "croppa": 0,
+            "enor": 65,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 125
+        }
+    },
+    "CDA97C7A7795204E91D9E1E7E943C888": {
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Prismatic Lens",
+        "cost": {
+            "credits": 8950,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 70,
+            "jadiz": 0,
+            "magnite": 100,
+            "umanite": 125
+        }
+    },
+    "C86112DF9163104D9D7B29A0FA37D71E": {
+        "class": "Engineer",
+        "weapon": "Shard Diffractor",
+        "name": "Shield Transfer Module",
+        "cost": {
+            "credits": 8650,
+            "bismor": 100,
+            "croppa": 75,
+            "enor": 0,
+            "jadiz": 140,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "78A8C5B0E94511C19A6F8B833DA38D0B": {
+        "class": "Engineer",
+        "weapon": "Breach Cutter",
+        "name": "Velocity Rounds",
+        "cost": {
+            "credits": 7300,
+            "bismor": 75,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 95,
+            "umanite": 120
+        }
+    },
+    "4E71A830F4274647A5C763A1E9CBC41A": {
+        "class": "Engineer",
+        "weapon": "LOK-1 Smart Rifle",
+        "name": "SmЯt Trigger OS™",
+        "cost": {
+            "credits": 7050,
+            "bismor": 130,
+            "croppa": 60,
+            "enor": 0,
+            "jadiz": 105,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "22B4FA6E4CC458458BC3533E783E202D": {
+        "class": "Gunner",
+        "weapon": "'Hurricane' Guided Rocket System",
+        "name": "Cluster Charges",
+        "cost": {
+            "credits": 8150,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 120,
+            "jadiz": 75,
+            "magnite": 0,
+            "umanite": 95
+        }
+    },
+    "C6478B2125725F48AC7D623E86BEDB52": {
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Brain Wave Scrambler",
+        "cost": {
+            "credits": 8550,
+            "bismor": 95,
+            "croppa": 140,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 70,
+            "umanite": 0
+        }
+    },
+    "73C721357C4A114595DE764411941B43": {
+        "class": "Driller",
+        "weapon": "Colette Wave Cooker",
+        "name": "Sinusoidal Amplifier",
+        "cost": {
+            "credits": 8900,
+            "bismor": 100,
+            "croppa": 70,
+            "enor": 120,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 0
+        }
+    },
+    "378C64DBC2754645BB9AB80BACFA5812": {
+        "class": "Driller",
+        "weapon": "Subata 120",
+        "name": "Elemental Primer",
+        "cost": {
+            "credits": 7300,
+            "bismor": 75,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 120,
+            "magnite": 0,
+            "umanite": 100
+        }
+    },
+    "14C3D9B17AE4DE49A555563A64CB8D81": {
+        "class": "Driller",
+        "weapon": "Subata 120",
+        "name": "Neurotoxin Minelets",
+        "cost": {
+            "credits": 8650,
+            "bismor": 0,
+            "croppa": 95,
+            "enor": 0,
+            "jadiz": 70,
+            "magnite": 130,
+            "umanite": 0
+        }
+    },
+    "943DA878EBA6F1428B1866736EE08395": {
+        "class": "Scout",
+        "weapon": "DRAK-25 Plasma Carbine",
+        "name": "Conductive Thermals",
+        "cost": {
+            "credits": 7600,
+            "bismor": 70,
+            "croppa": 0,
+            "enor": 110,
+            "jadiz": 0,
+            "magnite": 140,
+            "umanite": 0
+        }
+    },
+    "F2968EE4B20D0C49BD9E84B02F332436": {
+        "class": "Gunner",
+        "weapon": "'Bulldog' Heavy Revolver",
+        "name": "Dismantler Rounds",
+        "cost": {
+            "credits": 8250,
+            "bismor": 0,
+            "croppa": 110,
+            "enor": 125,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 70
+        }
+    },
+    "EE0EA320E9BE6341A04A1A81A9BBB803": {
+        "class": "Gunner",
+        "weapon": "'Bulldog' Heavy Revolver",
+        "name": "Stopping Power",
+        "cost": {
+            "credits": 8300,
+            "bismor": 0,
+            "croppa": 65,
+            "enor": 120,
+            "jadiz": 0,
+            "magnite": 105,
+            "umanite": 0
+        }
+    },
+    "C955E2022FD9804D8A31A99C8E17892D": {
+        "class": "Scout",
+        "weapon": "Jury-Rigged Boomstick",
+        "name": "Shockwave Amplifier",
+        "cost": {
+            "credits": 8650,
+            "bismor": 75,
+            "croppa": 125,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 0,
+            "umanite": 90
+        }
+    },
+    "B83F4C260797554AB8DAFEAD6E9E155E": {
+        "class": "Scout",
+        "weapon": "Jury-Rigged Boomstick",
+        "name": "Shell Shocker",
+        "cost": {
+            "credits": 8000,
+            "bismor": 135,
+            "croppa": 105,
+            "enor": 0,
+            "jadiz": 0,
+            "magnite": 75,
+            "umanite": 0
+        }
+    },
+    "464B23599A0DDE489B152C4D730B6EF4": {
+        "class": "Engineer",
+        "weapon": "'Stubby' Voltaic SMG",
+        "name": "Hyperalloy Assembly",
+        "cost": {
+            "credits": 7100,
+            "bismor": 0,
+            "croppa": 0,
+            "enor": 0,
+            "jadiz": 105,
+            "magnite": 80,
+            "umanite": 130
         }
     }
 }
