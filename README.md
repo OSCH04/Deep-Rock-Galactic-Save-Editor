@@ -4,46 +4,46 @@
 ![Static Badge](https://img.shields.io/badge/DRG_Season-7-%23ff9c00)
 ![Static Badge](https://img.shields.io/badge/Platform-Windows-green)
 
-Deep Rock Galactic Save Editor is a tool for editing save files of the game Deep Rock Galactic. It is written in Python and uses PyQt6 for the GUI. 
+Deep Rock Galactic Save Editor is a tool for editing save files of the game Deep Rock Galactic. It is written in Python and uses PyQt6 for the GUI.
+
+This is a fork of [WayneYellow/Deep-Rock-Galactic-Save-Editor](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor), updated for Season 7 (see [Changes in this fork](#changes-in-this-fork)).
+
 ## Features
-- Edit resources
-- Edit season progress (Season 7; the current season is detected automatically from the save file)
-- Edit credits
-- Edit perk points
-- Edit dwarf level
-- Unlock Overclocks one by one (lock button next to each overclock on the dwarf pages), all 182 weapon overclocks up to Season 7
-- Add your own overclocks, e.g. from future seasons (see [Custom overclocks](#custom-overclocks))
-- Remove the "main save" mark from a save file (checkbox at the bottom left)
-- Automatically backup
+- Edit resources, credits and perk points
+- Edit season progress (season level, XP and scrip). The current season is detected automatically from the save file, including Season 7
+- Edit dwarf level, XP and promotions
+- Unlock overclocks one by one: all 182 weapon overclocks up to Season 7, with icons
+- Add your own overclocks, e.g. from future updates (see [Custom overclocks](#custom-overclocks))
+- Remove the "main save" mark from a save file (see [Main save flag](#main-save-flag))
+- Automatic backup of the opened save file
 
 ## Quick setup
-Two setup methods are provided:
-### 1. release executable(recommended):
-This is a quick and easy way to use the editor. Good for users who don't have Python installed.
-- Download the .zip file from the [releases](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/releases)
-- Extract the .zip file
-- Run the .exe file (Deep-Rock-Galactic-Save-Editor-1.0.2.exe)
-- you should be able to use it now, for usage guide, see [Usage](#usage)
-
-### 2. running source code:
-If you have python(>=3.7) and git installed on your computer, you can run the source code directly by following commands:
+### Running the source code (recommended)
+You need Python 3.9 or newer and git.
 - clone the repository
 ```bash
-git clone https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor.git
+git clone https://github.com/OSCH04/Deep-Rock-Galactic-Save-Editor.git
+```
+- switch to the directory
+```bash
+cd Deep-Rock-Galactic-Save-Editor
 ```
 - install dependencies
 ```bash
 pip install -r requirements.txt
 ```
-- switch to the directory
+- switch to the source directory (the editor has to be started from there)
 ```bash
-cd ./src
+cd src
 ```
-- run the mian.py
+- run main.py
 ```bash
 python main.py
 ```
 - you should be able to use it now, for usage guide, see [Usage](#usage)
+
+### Release executable
+The executable on the [original releases page](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/releases) (Deep-Rock-Galactic-Save-Editor-1.0.2.exe) is an older version for Season 4 and does **not** contain the changes of this fork. Use the source code until a new executable is built.
 
 ## Usage
 ### 1. Select save file
@@ -51,6 +51,7 @@ python main.py
 ```
 ~\Steam\steamapps\common\Deep Rock Galactic\FSD\Saved\SaveGames
 ```
+- Close the game before editing the save file.
 - Once you select the save file, the editor will automatically backup the save file to the same folder. The backup file will be named as extension of .old, for example, if your save file is named "save.sav", the backup file will be named "save.sav.old". You can restore the backup file by renaming it to "save.sav".
 ![start page](assets/image.png)
 ### 2. Edit save file
@@ -59,9 +60,25 @@ python main.py
 ### 3. Save changes
 - Once you finish editing, click the "save" button to save the changes.
 
-## Custom overclocks
-The editor only knows the overclocks listed in `src/guids.json` (182 weapon overclocks, read from the
-Season 7 game files). Overclocks that are added in later updates can be added in a file called `custom_guids.json` next to
+## Season progress
+The season page shows which season was found in the save file, e.g. "SEASON 7". The editor finds the
+season entries in the save file by their layout, so a season whose GUID is not listed in
+`src/definitions.py` (`SEASON_GUIDS`) yet is still detected (it is treated as the newest season).
+If the save contains no data for the current season yet, start the game once and reopen the save file;
+until then the season fields are disabled and season values are not written.
+
+## Overclocks
+- Each overclock on the dwarf pages has a lock button. Unlocking an overclock adds it as an
+  unforged schematic, it then has to be forged in the game.
+- The list of overclocks (`src/guids.json`) was read from the Season 7 game files
+  (`FSD-WindowsNoEditor.pak`): 182 weapon overclocks with GUID, weapon, name and forge cost.
+- Four overclocks exist in the game files but are not in any overclock bank (Dragonfire Shells,
+  Turret Arc, Corroded Battery, Shield Overload Charger). They have no schematic that could be
+  unlocked, so they are not included.
+- The GUID that used to belong to "Turret Arc" now belongs to "Micro-Conductor Add-On".
+
+### Custom overclocks
+Overclocks that are added in later updates can be added in a file called `custom_guids.json` next to
 `guids.json`. Copy `src/custom_guids.example.json`, rename it to `custom_guids.json` and add one entry
 per overclock:
 ```json
@@ -74,21 +91,47 @@ per overclock:
 }
 ```
 - the key is the overclock's 32 digit GUID as stored in the save file (dashes are allowed).
-  It can be read from the game files (e.g. with FModel); the editor cannot guess it.
+  It is the GUID of the overclock's schematic, not of the upgrade. It can be read from the game files
+  (e.g. with FModel); the editor cannot guess it.
 - `class` must be `Engineer`, `Driller`, `Gunner` or `Scout`, `cost` is optional.
 - the overclocks then show up on the dwarf page with a generic icon and can be unlocked like any other overclock.
-- invalid entries are skipped and listed in a warning when the editor starts.
+- invalid entries and overclocks that are already in `guids.json` are skipped and listed in a warning when the editor starts.
 
 ## Main save flag
 When a save file is opened, the editor looks for on/off properties (BoolProperty) in the save
 whose name contains "Main". If one is found, a "MAIN SAVE" checkbox is shown at the bottom left.
-Uncheck it and save to no longer mark the save as main save. If the save does not contain such a
-property, the editor shows "No "main save" flag found" and does not change anything.
+Uncheck it and save to no longer mark the save as main save; only that single value is changed.
+If the save does not contain such a property, the editor shows "No "main save" flag found" and does
+not change anything.
+
+## For developers
+- Icons are compiled into Qt resource modules. `src/rc_icons.py` contains the original icons,
+  `src/rc_icons_extra.py` the overclock icons added later (`res/overclock_icons_extra.qrc`).
+  `res/icons.qrc` no longer matches `src/rc_icons.py`, so do not regenerate `rc_icons.py` from it.
+- To add icons, put them into `res/overclock_icons` (named `<Overclock name> <Class>.png`, 200x200),
+  add them to `res/overclock_icons_extra.qrc` and recompile it:
+```bash
+cd res
+```
+```bash
+pyside6-rcc -g python overclock_icons_extra.qrc -o ../src/rc_icons_extra.py
+```
+  then replace `from PySide6 import QtCore` with `from PyQt6 import QtCore` in `src/rc_icons_extra.py`.
+
+## Changes in this fork
+- Season 5, 6 and 7 support with automatic season detection
+- Season values are only written if the season entry exists (previously a missing entry corrupted the save)
+- 34 additional overclocks (182 in total) with icons, corrected forge costs
+- Custom overclocks via `custom_guids.json`
+- "Main save" flag checkbox
 
 ## Known issues
-- 2024/06/12:The game seems to have changed some of the backup mechanics, therefore the modifier is currently unavailable. [issue#3](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/issues/3)
+- Season 7 detection, the main save flag and the new overclocks were tested with generated test
+  data, not yet with a real Season 7 save file. Always keep the `.old` backup.
+- In the original repository it was reported that the game may reset or ignore edited save files
+  ([issue#3](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/issues/3)).
 
-If you encounter any issues, please report it in the [issues](https://github.com/WayneYellow/Deep-Rock-Galactic-Save-Editor/issues)
+If you encounter any issues, please report it in the [issues](https://github.com/OSCH04/Deep-Rock-Galactic-Save-Editor/issues)
 
 ## License
 [MIT](https://choosealicense.com/licenses/mit/)
